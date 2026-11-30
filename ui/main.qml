@@ -75,6 +75,7 @@ QQC2.Pane {
         }
 
         main.config["layout"] = items;
+        main.config["logo"] = logo.source;
         bridge.saveConfig(main.config);
     }
 
@@ -414,7 +415,6 @@ QQC2.Pane {
                 onAccepted:{
                     config.save();
                     main.updateLayout();
-                    bridge.saveConfig(main.config);
                 }
 
                 onRejected: {
@@ -533,10 +533,38 @@ QQC2.Pane {
 
                 Image {
                     id: logo
+                    objectName: "Logo"
                     height: 128
                     fillMode: Image.PreserveAspectFit
 
+
                     Layout.alignment: Qt.AlignHCenter
+
+                    QQC2.Menu {
+                        id: menuLogo
+                        title: "logo settings"
+
+                        QQC2.MenuItem {
+                            text: "Change logo"
+
+                            onTriggered: {
+                                dialogConfig.target = logo;
+                                dialogConfig.open();
+                            }
+                        }
+
+                    }
+
+                    MouseArea {
+                        anchors.fill:logo
+                        acceptedButtons: Qt.RightButton
+
+                        onClicked: (mouse) => {
+                            menuLogo.x = mouse.x;
+                            menuLogo.y = mouse.y;
+                            menuLogo.open();
+                        }
+                    }
                 }
 
                 Item {

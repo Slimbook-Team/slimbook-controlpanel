@@ -17,6 +17,7 @@
     <file>ui/Graph.qml</file>
     <file>ui/Badge.qml</file>
     <file>ui/BadgeConfig.qml</file>
+    <file>ui/LogoConfig.qml</file>
     <file>images/power-saver.svg</file>
     <file>images/balanced.svg</file>
     <file>images/performance.svg</file>
