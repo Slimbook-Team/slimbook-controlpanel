@@ -5,7 +5,7 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 
-Item {
+Slot {
     id: sensorSlot
     objectName: "sensorSlot"
 
@@ -23,5 +23,21 @@ Item {
             updated();
         }
     }
+/*
+    MouseArea {
+        anchors.fill:sensorSlot
+        drag.target: sensorSlot
+
+        drag.onActiveChanged:{
+            if (drag.active) {
+
+            }
+            else {
+                //console.log("dropped at "+sensorSlot.x+","+sensorSlot.y);
+                sensorSlot.parent.recompute(sensorSlot);
+            }
+        }
+    }
+    */
 }
 

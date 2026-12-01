@@ -36,6 +36,49 @@ QQC2.Pane {
         }
     }
 
+    function updateLayout() {
+        var items = [];
+
+        for (var n=0;n<container.children.length;n++) {
+            var item = container.children[n];
+
+            var properties = [];
+
+            if (item.objectName == "Value") {
+                properties = ["objectName","row","col","sensor","label","unit","warning","critical","minimum","maximum"];
+            }
+            else if (item.objectName == "MultiValue") {
+                properties = ["objectName","row","col","sensor","label","unit","warning","critical","minimum","maximum"];
+            }
+            else if (item.objectName == "Badge") {
+                properties = ["objectName","row","col","source"];
+            }
+            else {
+                properties = ["objectName","row","col"];
+            }
+
+            if (properties.length > 0) {
+                var nitem = {};
+                console.log("item "+item.objectName);
+                for (let prop of properties) {
+                    if (item[prop] === undefined || item[prop] == Infinity || item[prop] == -Infinity) {
+                        continue;
+                    }
+                    nitem[prop] = item[prop];
+                    //console.log("* " + prop + "=" + item[prop]);
+                }
+
+                items.push(nitem);
+            }
+
+            properties = [];
+        }
+
+        main.config["layout"] = items;
+        main.config["logo"] = logo.source;
+        bridge.saveConfig(main.config);
+    }
+
     Connections {
         target: bridge
 
@@ -47,7 +90,8 @@ QQC2.Pane {
     onReloadSettings: {
         console.log("Reloading settings...");
         sampleTimer.interval = main.config["sample-rate"] * 1000;
-
+        containerArea.showGrid = main.config["showGrid"];
+        console.log("grid: "+containerArea.showGrid);
         settingsReloaded();
     }
     
@@ -229,7 +273,6 @@ QQC2.Pane {
                         main.config = Object.assign({}, defaultConfig);
                         bridge.saveConfig(main.config);
                     }
-
                 }
 
                 if (main.config.logo !== undefined) {
@@ -241,7 +284,23 @@ QQC2.Pane {
                     main.width = main.config.window.width;
                     main.height = main.config.window.height;
                 }
+                
+                if (main.config.columns !== undefined) {
+                    main.config.columns = container.columns;
+                }
+                
+                if (main.config.rows !== undefined) {
+                    main.config.rows = container.rows;
+                }
+                
+                if (main.config.showGrid == undefined) {
+                    console.log("generating a default value for showgrid");
+                    //main.config.showGrid = false;
+                    main.config["showGrid"] = false;
+                }
 
+                console.log("Layout size "+main.config.columns+"x"+main.config.rows);
+                
                 for (var i=0;i<main.config.layout.length;i++) {
                     var item = main.config.layout[i];
                     console.log("item " + item.objectName);
@@ -268,7 +327,7 @@ QQC2.Pane {
 
                     if (item.objectName == "SystemProfile") {
                         var component = Qt.createComponent("SystemProfile.qml");
-                        var o = component.createObject(container,{});
+                        var o = component.createObject(container,item);
 
                         o.Layout.row = item.row;
                         o.Layout.column = item.col;
@@ -276,7 +335,7 @@ QQC2.Pane {
 
                     if (item.objectName == "CpuInfo") {
                         var component = Qt.createComponent("CpuInfo.qml");
-                        var o = component.createObject(container,{});
+                        var o = component.createObject(container,item);
 
                         o.Layout.row = item.row;
                         o.Layout.column = item.col;
@@ -284,7 +343,7 @@ QQC2.Pane {
 
                     if (item.objectName == "SlimbookProfile") {
                         var component = Qt.createComponent("SlimbookProfile.qml");
-                        var o = component.createObject(container,{});
+                        var o = component.createObject(container,item);
 
                         o.Layout.row = item.row;
                         o.Layout.column = item.col;
@@ -292,7 +351,15 @@ QQC2.Pane {
 
                     if (item.objectName == "TDP") {
                         var component = Qt.createComponent("TDP.qml");
-                        var o = component.createObject(container,{});
+                        var o = component.createObject(container,item);
+
+                        o.Layout.row = item.row;
+                        o.Layout.column = item.col;
+                    }
+
+                    if (item.objectName == "Badge") {
+                        var component = Qt.createComponent("Badge.qml");
+                        var o = component.createObject(container,item);
 
                         o.Layout.row = item.row;
                         o.Layout.column = item.col;
@@ -318,24 +385,383 @@ QQC2.Pane {
                 }
             }
 
+            QQC2.Dialog {
+                id: dialogConfig
+                property var target: null
+                property var config: null
+                title: "Configuration"
+                standardButtons: QQC2.Dialog.Ok | QQC2.Dialog.Cancel
+                modal: true
+                width: 500
+                height: 400
+                anchors.centerIn: parent
+
+                onOpened: {
+                    console.log("dialog is ready");
+                    console.log("configuring a "+target.objectName);
+
+                    dialogConfig.contentItem.children = [];
+
+                    var component = Qt.createComponent(target.objectName+"Config.qml");
+                    var o = component.createObject(dialogConfig.contentItem,{target:target});
+                    config = o;
+                    o.changes.connect(function () {
+                       standardButton(QQC2.Dialog.Ok).enabled = true;
+                    });
+
+                    standardButton(QQC2.Dialog.Ok).enabled = false;
+                }
+
+                onAccepted:{
+                    config.save();
+                    main.updateLayout();
+                }
+
+                onRejected: {
+
+                }
+            }
+
+            QQC2.Menu {
+                id: contextSlotMenu
+                property var target: null
+
+                QQC2.MenuItem {
+                    text: "Delete"
+
+                    onTriggered: {
+                        console.log(contextSlotMenu.target.objectName);
+                        contextSlotMenu.target.destroy();
+                        contextSlotMenu.target = null;
+                        
+                        main.updateLayout();
+                    }
+                }
+
+                QQC2.MenuItem {
+                    text: "Configure"
+
+                    onTriggered: {
+                        if (contextSlotMenu.target.objectName == "Value" || contextSlotMenu.target.objectName == "Badge") {
+                            dialogConfig.target = contextSlotMenu.target;
+                            dialogConfig.open();
+                        }
+                    }
+                }
+            }
+
+            QQC2.Menu {
+                id: contextSlotAddMenu
+                property int targetColumn:0
+                property int targetRow:0
+                
+                function addSlot(what) {
+                    var component = Qt.createComponent(what);
+                    var o = component.createObject(container);
+                    o.col = contextSlotAddMenu.targetRow;
+                    o.row = contextSlotAddMenu.targetColumn;
+                    o.Layout.row = contextSlotAddMenu.targetRow;
+                    o.Layout.column = contextSlotAddMenu.targetColumn;
+                    
+                    main.updateLayout();
+                }
+                
+
+                QQC2.Menu {
+                    title: "Add"
+
+                    QQC2.MenuItem {
+                        text: "Value"
+                        
+                        onTriggered: {
+                            contextSlotAddMenu.addSlot("Value.qml");
+                        }
+                    }
+
+                    QQC2.MenuItem {
+                        text: "Multi Value"
+                        
+                        onTriggered: {
+                            contextSlotAddMenu.addSlot("MultiValue.qml");
+                        }
+                    }
+
+                    QQC2.MenuItem {
+                        text: "System Profile"
+                        
+                        onTriggered: {
+                            contextSlotAddMenu.addSlot("SystemProfile.qml");
+                        }
+                    }
+
+                    QQC2.MenuItem {
+                        text: "Slimbook Profile"
+                        
+                        onTriggered: {
+                            contextSlotAddMenu.addSlot("SlimbookProfile.qml");
+                        }
+                    }
+
+                    QQC2.MenuItem {
+                        text: "CPU Info"
+                        
+                        onTriggered: {
+                            contextSlotAddMenu.addSlot("CpuInfo.qml");
+                        }
+                    }
+
+                    QQC2.MenuItem {
+                        text: "TDP"
+                        
+                        onTriggered: {
+                            contextSlotAddMenu.addSlot("TDP.qml");
+                        }
+                    }
+
+                    QQC2.MenuItem {
+                        text: "Badge"
+
+                        onTriggered: {
+                            contextSlotAddMenu.addSlot("Badge.qml");
+                        }
+                    }
+                }
+            }
+
             ColumnLayout {
                 anchors.fill:parent
 
                 Image {
                     id: logo
+                    objectName: "Logo"
                     height: 128
                     fillMode: Image.PreserveAspectFit
 
+
                     Layout.alignment: Qt.AlignHCenter
+
+                    QQC2.Menu {
+                        id: menuLogo
+                        title: "logo settings"
+
+                        QQC2.MenuItem {
+                            text: "Change logo"
+
+                            onTriggered: {
+                                dialogConfig.target = logo;
+                                dialogConfig.open();
+                            }
+                        }
+
+                    }
+
+                    MouseArea {
+                        anchors.fill:logo
+                        acceptedButtons: Qt.RightButton
+
+                        onClicked: (mouse) => {
+                            menuLogo.x = mouse.x;
+                            menuLogo.y = mouse.y;
+                            menuLogo.open();
+                        }
+                    }
                 }
 
-                
-                GridLayout {
-                    id: container
-                    columns: 4
-                    rows: 4
+                Item {
                     Layout.alignment: Qt.AlignHCenter
-                    
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    Canvas {
+                        id: containerCanvas
+                        anchors.fill:containerArea
+                        
+                        Connections {
+                            target: containerArea
+                            
+                            function onShowGridChanged() {
+                                containerCanvas.requestPaint();
+                            }
+                        }
+
+                        onPaint: {
+                            var ctx = getContext("2d");
+
+                            ctx.clearRect(0,0,width,height);
+
+                            ctx.strokeStyle = UI.Palette.base
+
+                            if (containerArea.showGrid) {
+                                ctx.beginPath();
+
+                                ctx.moveTo(0,0);
+                                ctx.lineTo(width,0);
+                                ctx.lineTo(width,height);
+                                ctx.lineTo(0,height);
+                                ctx.lineTo(0,0);
+
+                                ctx.closePath();
+                                ctx.stroke();
+
+                                var cw = 128;
+                                for (var n = 1;n<container.columns; n++) {
+                                    cw = cw + container.columnSpacing/2;
+
+                                    ctx.beginPath();
+                                    ctx.moveTo(cw ,0);
+                                    ctx.lineTo(cw ,height);
+                                    ctx.closePath();
+                                    ctx.stroke();
+                                    cw = 128 + cw + container.columnSpacing/2;
+                                }
+
+                                var rw = 128;
+                                for (var n = 0;n<container.rows; n++) {
+                                    rw = rw + container.rowSpacing/2;
+                                    ctx.beginPath();
+                                    ctx.moveTo(0,rw);
+                                    ctx.lineTo(width,rw);
+                                    ctx.closePath();
+                                    ctx.stroke();
+                                    rw = 128 + rw + container.rowSpacing/2;
+                                }
+                            }
+
+                        }
+                    }
+
+                    MouseArea {
+                        id: containerArea
+                        //anchors.fill:container
+                        property bool showGrid: main.config["showGrid"]
+                        
+                        x:container.x
+                        y:container.y
+                        width: (container.columns * 128) + (container.columnSpacing * (container.columns - 1))
+                        height: (container.rows * 128) + (container.rowSpacing * (container.rows - 1))
+
+
+                        acceptedButtons: Qt.RightButton
+
+                        onClicked: (mouse) => {
+                            if (mouse.button == Qt.RightButton) {
+                                
+                                var point = dashboard.mapFromItem(containerArea ,mouse.x,mouse.y);
+                                contextSlotAddMenu.x = point.x;
+                                contextSlotAddMenu.y = point.y;
+
+                                var gw = width / container.columns;
+                                var gh = height / container.rows;
+
+                                console.log("grid size "+container.columns+"x"+container.rows);
+
+                                gw = Math.floor(gw);
+                                gh = Math.floor(gh);
+
+                                var tc = mouse.x / gw;
+                                var tr = mouse.y / gh;
+
+                                tc = Math.floor(tc);
+                                tr = Math.floor(tr);
+
+                                console.log("target "+tc+","+tr);
+
+                                contextSlotAddMenu.targetColumn = tc;
+                                contextSlotAddMenu.targetRow = tr;
+                                contextSlotAddMenu.open();
+                            }
+                        }
+                    }
+
+                    /* container */
+                    GridLayout {
+                        id: container
+                        columns: main.config.columns
+                        rows: main.config.rows
+                        //Layout.alignment: Qt.AlignHCenter
+                        anchors.centerIn:parent
+                        rowSpacing: 4
+                        columnSpacing:4
+                        //width: (columns * 128) + (columnSpacing * (columns - 1))
+                        //height: (rows * 128) + (rowSpacing * (rows - 1))
+
+                        function menu(target,x,y)
+                        {
+                            console.log(target.objectName);
+                            var point = dashboard.mapFromItem(target,x,y);
+                            contextSlotMenu.x = point.x;
+                            contextSlotMenu.y = point.y;
+                            contextSlotMenu.target = target;
+                            contextSlotMenu.open();
+                        }
+
+                        function recompute(target)
+                        {
+                            var source_row = target.Layout.row;
+                            var source_column = target.Layout.column;
+
+                            console.log("recomputing...");
+                            var gw = containerArea.width / columns;
+                            var gh = containerArea.height / rows;
+                            
+                            console.log("grid size "+columns+"x"+rows);
+
+                            gw = Math.floor(gw);
+                            gh = Math.floor(gh);
+
+                            var tc = target.x / gw;
+                            var tr = target.y / gh;
+
+                            tc = Math.floor(tc);
+                            tr = Math.floor(tr);
+
+                            console.log("target "+tc+","+tr);
+
+                            var available = true;
+
+                            if (tr == -1) {
+                                tr = 0;
+                            }
+
+                            if (tc == -1) {
+                                tc = 0;
+                            }
+
+                            if (tr < 0 || tc < 0 || tr >= container.rows || tc >= container.columns) {
+                                console.log("Out of bounds");
+                                available = false;
+                            }
+                            else {
+                                for (var n=0;n<children.length;n++) {
+                                    //console.log(children[n].Layout.column + "/" + children[n].Layout.row);
+                                    if (children[n] != target) {
+                                        if (children[n].Layout.column == tc && children[n].Layout.row == tr) {
+                                            console.log("Place already occupied by "+children[n].objectName);
+                                            available = false;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (available) {
+                                console.log("moving...");
+                                target.Layout.column = tc;
+                                target.Layout.row = tr;
+                                target.col = target.Layout.column;
+                                target.row = target.Layout.row;
+
+                                main.updateLayout();
+                            }
+                            else {
+                                target.Layout.column = 0;
+                                target.Layout.column = source_column;
+                                target.Layout.row = 0;
+                                target.Layout.row = source_row;
+                            }
+                        }
+
+                    }
+                    /* container */
                 }
 
                 QQC2.Label {
@@ -395,6 +821,20 @@ QQC2.Pane {
                         }
                     }
                 }
+                
+                RowLayout {
+                    Layout.fillWidth: true
+                    
+                    QQC2.CheckBox {
+                        id: chkGrid
+                        checked: main.config["showGrid"] == undefined ? false:true
+                        text: "Show grid"
+                        
+                        onClicked: {
+                            settings.changes = true;
+                        }
+                    }
+                }
 
                 Item {
                     Layout.fillHeight: true
@@ -414,8 +854,10 @@ QQC2.Pane {
 
                         onClicked: {
                             main.config["sample-rate"] = parseFloat(cfgSampleRate.last.replace(",","."));
+                            main.config["showGrid"] = (chkGrid.checkState == Qt.Checked);
                             settings.changes = false;
                             console.log("sample rate:",main.config["sample-rate"]);
+                            bridge.saveConfig(main.config);
                             main.reloadSettings();
                         }
                     }
@@ -762,6 +1204,7 @@ QQC2.Pane {
                 spacing: 2
 
                 delegate: Rectangle {
+                    color: "transparent"
                     radius: 4
                     border.width: 1
                     border.color: UI.Palette.base
