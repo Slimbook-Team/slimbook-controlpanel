@@ -1,3 +1,12 @@
+slimbook-controlpanel (0.2.0) resolute; urgency=medium
+
+  * Allow user to change dashboard (add/remove/configure)
+  * Allow user to change logo
+  * Added a badget widget
+  * Lots of changes, beta version
+
+ -- Slimbook <dev@slimbook.es>  Tue, 01 Dec 2026 17:47:43 +0100
+
 slimbook-controlpanel (0.12.0) resolute; urgency=medium
 
   * Fixed default template not being loaded
