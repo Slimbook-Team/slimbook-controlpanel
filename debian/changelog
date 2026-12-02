@@ -1,4 +1,4 @@
-slimbook-controlpanel (0.2.0) resolute; urgency=medium
+slimbook-controlpanel (0.20.0) resolute; urgency=medium
 
   * Allow user to change dashboard (add/remove/configure)
   * Allow user to change logo
