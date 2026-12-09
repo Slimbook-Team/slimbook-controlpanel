@@ -9,12 +9,7 @@ import QtQuick.Layouts
 
 Slot {
     objectName: "CpuInfo"
-    /*
-    width: 128
-    height: 128
-    property int col : 0
-    property int row : 0
-    */
+
     property string cpuName: ""
     property string cpuVendor: ""
     
@@ -33,7 +28,7 @@ Slot {
 
     Image {
         anchors.fill: parent
-        source: "../images/cpu-slot.svg"
+        source:"image://themed/images/cpu-slot.svg?color="+ UI.Palette.base
         sourceSize.width: 128
         sourceSize.height: 128
         

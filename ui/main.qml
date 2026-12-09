@@ -21,6 +21,10 @@ QQC2.Pane {
     signal reloadSettings()
     signal settingsReloaded()
 
+    background: Rectangle {
+        color: UI.Palette.background
+    }
+
     function setCustomTDP(profile) {
         if (main.config["custom-tdp"]["enabled"]) {
             console.log("Setting a custom TDP...");
@@ -131,25 +135,25 @@ QQC2.Pane {
         ListElement {
             name: qsTr("Dashboard")
             index: 0
-            iconName: "qrc:/images/menu-dashboard.svg"
+            source: "image://themed/images/menu-dashboard.svg"
         }
         
         ListElement {
             name: qsTr("Settings")
             index: 1
-            iconName: "qrc:/images/menu-settings.svg"
+            source: "image://themed/images/menu-settings.svg"
         }
 
         ListElement {
             name: qsTr("TDP Settings")
             index: 2
-            iconName: "qrc:/images/menu-tdp.svg"
+            source: "image://themed/images/menu-tdp.svg"
         }
         
         ListElement {
             name: qsTr("Data")
             index: 3
-            iconName: "qrc:/images/menu-raw.svg"
+            source: "image://themed/images/menu-raw.svg"
         }
         
     }
@@ -165,16 +169,26 @@ QQC2.Pane {
         delegate: QQC2.Button {
             required property string name
             required property int index
-            required property string iconName
+            required property string source
             
             //text: name
+            /*
             icon.source: iconName
             icon.width: 32
             icon.height: 32
             icon.color:"transparent"
-            
+            */
+
+            Image {
+                width: 32
+                height: 32
+                source: parent.source + "?color=" + UI.Palette.base
+                anchors.centerIn: parent
+            }
+
             flat:true
             width:64
+            height: 36
             highlighted: swipe.currentIndex == index
             
             onClicked: {
@@ -191,6 +205,7 @@ QQC2.Pane {
         anchors.left: menu.right
         anchors.right: parent.right
         
+        clip:true
         currentIndex: 0
         orientation: Qt.Vertical
         interactive: false
@@ -201,6 +216,11 @@ QQC2.Pane {
         
         QQC2.Pane {
             id: dashboard
+
+
+            background: Rectangle {
+                color: UI.Palette.background
+            }
 
             Component.onCompleted: {
                 console.log("Available sensors:");
@@ -274,6 +294,9 @@ QQC2.Pane {
                         bridge.saveConfig(main.config);
                     }
                 }
+
+                UI.Palette.background = "#323232";
+                UI.Palette.base = "#e9e9e9";
 
                 if (main.config.logo !== undefined) {
                     logo.source = main.config.logo;
@@ -778,7 +801,11 @@ QQC2.Pane {
         QQC2.Pane {
             id: settings
             property bool changes: false
-
+            /*
+            background: Rectangle {
+                color: UI.Palette.background
+            }
+            */
             ColumnLayout {
                 anchors.fill: parent
 

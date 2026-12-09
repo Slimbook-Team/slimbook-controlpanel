@@ -28,7 +28,7 @@ Slot {
             Image {
                 Layout.alignment: Qt.AlignHCenter
                 
-                source: "../images/" + bridge.upowerProfile + ".svg"
+                source: "image://themed/images/" + bridge.upowerProfile + ".svg?color=" + UI.Palette.base
                 sourceSize.width: 64
                 sourceSize.height: 64
             }

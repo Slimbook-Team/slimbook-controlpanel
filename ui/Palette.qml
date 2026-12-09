@@ -6,8 +6,8 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    readonly property string background: "#babfd1"
-    readonly property string base: "#0074a7"
+    property string background: "#babfd1"
+    property string base: "#0074a7"
     readonly property string warning: "#ffa500"
     readonly property string critical: "#d32f2f"
     readonly property string maximum: "#8e44ad"

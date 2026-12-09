@@ -30,7 +30,7 @@ Slot {
     
     Image {
         anchors.fill: parent
-        source: parent.source
+        source: "image://themed" + parent.source.replace("..","") + "?color=" + UI.Palette.base
         sourceSize.width: 128
         sourceSize.height: 128
     }
