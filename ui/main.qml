@@ -295,8 +295,8 @@ QQC2.Pane {
                     }
                 }
 
-                UI.Palette.background = "#323232";
-                UI.Palette.base = "#e9e9e9";
+                //UI.Palette.background = "#323232";
+                //UI.Palette.base = "#e9e9e9";
 
                 if (main.config.logo !== undefined) {
                     logo.source = main.config.logo;
@@ -854,7 +854,7 @@ QQC2.Pane {
                     
                     QQC2.CheckBox {
                         id: chkGrid
-                        checked: main.config["showGrid"] == undefined ? false:true
+                        checked: main.config["showGrid"] == undefined ? false:main.config["showGrid"]
                         text: "Show grid"
                         
                         onClicked: {
