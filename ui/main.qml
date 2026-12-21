@@ -21,8 +21,13 @@ QQC2.Pane {
     signal reloadSettings()
     signal settingsReloaded()
 
+    SystemPalette {
+        id: systemPalette
+        colorGroup: SystemPalette.Active
+    }
+
     background: Rectangle {
-        color: UI.Palette.background
+        color: UI.Palette.opacity ? UI.Palette.background : systemPalette.window
     }
 
     function setCustomTDP(profile) {
@@ -79,7 +84,7 @@ QQC2.Pane {
         }
 
         main.config["layout"] = items;
-        main.config["logo"] = logo.source;
+        main.config["logo"] = logo.path;
         bridge.saveConfig(main.config);
     }
 
@@ -217,9 +222,8 @@ QQC2.Pane {
         QQC2.Pane {
             id: dashboard
 
-
             background: Rectangle {
-                color: UI.Palette.background
+                color: UI.Palette.opacity ? UI.Palette.background : systemPalette.window
             }
 
             Component.onCompleted: {
@@ -295,11 +299,17 @@ QQC2.Pane {
                     }
                 }
 
-                //UI.Palette.background = "#323232";
-                //UI.Palette.base = "#e9e9e9";
+                if (main.config.theme !== undefined) {
+                    UI.Palette.theme = main.config.theme;
+                }
+                else {
+                    main.config["theme"] = "default";
+                }
 
                 if (main.config.logo !== undefined) {
-                    logo.source = main.config.logo;
+                    /* update logo to themed ones */
+                    main.config.logo = main.config.logo.replace("qrc:/","image://themed/");
+                    logo.path = main.config.logo;
                     console.log("logo ",main.config.logo);
                 }
                 
@@ -559,6 +569,17 @@ QQC2.Pane {
                     objectName: "Logo"
                     height: 128
                     fillMode: Image.PreserveAspectFit
+                    property string path
+
+                    source: {
+                        if (path.startsWith("image://themed")) {
+                            console.log("logo path:",path);
+                            return path + "?color=" + UI.Palette.base;
+                        }
+                        else {
+                            return path;
+                        }
+                    }
 
 
                     Layout.alignment: Qt.AlignHCenter
@@ -863,6 +884,28 @@ QQC2.Pane {
                     }
                 }
 
+                RowLayout {
+                    Layout.fillWidth: true
+                    QQC2.Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: "Color theme:"
+                    }
+
+                    QQC2.ComboBox {
+                        id: cmbTheme
+                        Layout.alignment: Qt.AlignHCenter
+                        model:["default","nord","e01","cozy","neo","86"]
+
+                        Component.onCompleted: {
+                        }
+
+                        onActivated: {
+                            settings.changes = true;
+                        }
+                    }
+
+                }
+
                 Item {
                     Layout.fillHeight: true
                 }
@@ -882,6 +925,10 @@ QQC2.Pane {
                         onClicked: {
                             main.config["sample-rate"] = parseFloat(cfgSampleRate.last.replace(",","."));
                             main.config["showGrid"] = (chkGrid.checkState == Qt.Checked);
+
+                            UI.Palette.theme = cmbTheme.currentValue;
+                            main.config["theme"] = UI.Palette.theme;
+
                             settings.changes = false;
                             console.log("sample rate:",main.config["sample-rate"]);
                             bridge.saveConfig(main.config);

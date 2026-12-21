@@ -13,7 +13,7 @@ UI.SlotConfig {
     anchors.fill: parent
 
     onSave: {
-        config.target.source = image.source;
+        config.target.path = image.source;
     }
 
     ColumnLayout {
