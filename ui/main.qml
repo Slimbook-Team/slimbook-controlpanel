@@ -896,7 +896,13 @@ QQC2.Pane {
                         Layout.alignment: Qt.AlignHCenter
                         model:["default","nord","e01","cozy","neo","86"]
 
-                        Component.onCompleted: {
+                        Connections {
+                            target: main
+
+                            function onSettingsReloaded() {
+                                console.log("current theme:",main.config["theme"]);
+                                cmbTheme.currentIndex = cmbTheme.find(main.config["theme"]);
+                            }
                         }
 
                         onActivated: {
