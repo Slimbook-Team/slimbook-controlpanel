@@ -13,7 +13,7 @@ UI.SlotConfig {
     anchors.fill: parent
 
     onSave: {
-        config.target.source = image.source;
+        config.target.path = image.source;
     }
 
     ColumnLayout {
@@ -66,7 +66,7 @@ UI.SlotConfig {
             }
 
             onActivated: {
-                image.source = "qrc:/images/models/" + currentValue + ".svg";
+                image.source = "image://themed/images/models/" + currentValue + ".svg?color=" + UI.Palette.base;
                 config.changes();
             }
         }

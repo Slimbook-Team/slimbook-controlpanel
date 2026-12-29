@@ -21,6 +21,15 @@ QQC2.Pane {
     signal reloadSettings()
     signal settingsReloaded()
 
+    SystemPalette {
+        id: systemPalette
+        colorGroup: SystemPalette.Active
+    }
+
+    background: Rectangle {
+        color: UI.Palette.opacity ? UI.Palette.background : systemPalette.window
+    }
+
     function setCustomTDP(profile) {
         if (main.config["custom-tdp"]["enabled"]) {
             console.log("Setting a custom TDP...");
@@ -75,7 +84,7 @@ QQC2.Pane {
         }
 
         main.config["layout"] = items;
-        main.config["logo"] = logo.source;
+        main.config["logo"] = logo.path;
         bridge.saveConfig(main.config);
     }
 
@@ -131,25 +140,25 @@ QQC2.Pane {
         ListElement {
             name: qsTr("Dashboard")
             index: 0
-            iconName: "qrc:/images/menu-dashboard.svg"
+            source: "image://themed/images/menu-dashboard.svg"
         }
         
         ListElement {
             name: qsTr("Settings")
             index: 1
-            iconName: "qrc:/images/menu-settings.svg"
+            source: "image://themed/images/menu-settings.svg"
         }
 
         ListElement {
             name: qsTr("TDP Settings")
             index: 2
-            iconName: "qrc:/images/menu-tdp.svg"
+            source: "image://themed/images/menu-tdp.svg"
         }
         
         ListElement {
             name: qsTr("Data")
             index: 3
-            iconName: "qrc:/images/menu-raw.svg"
+            source: "image://themed/images/menu-raw.svg"
         }
         
     }
@@ -165,16 +174,26 @@ QQC2.Pane {
         delegate: QQC2.Button {
             required property string name
             required property int index
-            required property string iconName
+            required property string source
             
             //text: name
+            /*
             icon.source: iconName
             icon.width: 32
             icon.height: 32
             icon.color:"transparent"
-            
+            */
+
+            Image {
+                width: 32
+                height: 32
+                source: parent.source + "?color=" + UI.Palette.base
+                anchors.centerIn: parent
+            }
+
             flat:true
             width:64
+            height: 36
             highlighted: swipe.currentIndex == index
             
             onClicked: {
@@ -191,6 +210,7 @@ QQC2.Pane {
         anchors.left: menu.right
         anchors.right: parent.right
         
+        clip:true
         currentIndex: 0
         orientation: Qt.Vertical
         interactive: false
@@ -201,6 +221,10 @@ QQC2.Pane {
         
         QQC2.Pane {
             id: dashboard
+
+            background: Rectangle {
+                color: UI.Palette.opacity ? UI.Palette.background : systemPalette.window
+            }
 
             Component.onCompleted: {
                 console.log("Available sensors:");
@@ -275,8 +299,17 @@ QQC2.Pane {
                     }
                 }
 
+                if (main.config.theme !== undefined) {
+                    UI.Palette.theme = main.config.theme;
+                }
+                else {
+                    main.config["theme"] = "default";
+                }
+
                 if (main.config.logo !== undefined) {
-                    logo.source = main.config.logo;
+                    /* update logo to themed ones */
+                    main.config.logo = main.config.logo.replace("qrc:/","image://themed/");
+                    logo.path = main.config.logo;
                     console.log("logo ",main.config.logo);
                 }
                 
@@ -536,6 +569,17 @@ QQC2.Pane {
                     objectName: "Logo"
                     height: 128
                     fillMode: Image.PreserveAspectFit
+                    property string path
+
+                    source: {
+                        if (path.startsWith("image://themed")) {
+                            console.log("logo path:",path);
+                            return path + "?color=" + UI.Palette.base;
+                        }
+                        else {
+                            return path;
+                        }
+                    }
 
 
                     Layout.alignment: Qt.AlignHCenter
@@ -778,7 +822,11 @@ QQC2.Pane {
         QQC2.Pane {
             id: settings
             property bool changes: false
-
+            /*
+            background: Rectangle {
+                color: UI.Palette.background
+            }
+            */
             ColumnLayout {
                 anchors.fill: parent
 
@@ -827,13 +875,41 @@ QQC2.Pane {
                     
                     QQC2.CheckBox {
                         id: chkGrid
-                        checked: main.config["showGrid"] == undefined ? false:true
+                        checked: main.config["showGrid"] == undefined ? false:main.config["showGrid"]
                         text: "Show grid"
                         
                         onClicked: {
                             settings.changes = true;
                         }
                     }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    QQC2.Label {
+                        Layout.alignment: Qt.AlignRight
+                        text: "Color theme:"
+                    }
+
+                    QQC2.ComboBox {
+                        id: cmbTheme
+                        Layout.alignment: Qt.AlignHCenter
+                        model:["default","nord","e01","cozy","neo","86"]
+
+                        Connections {
+                            target: main
+
+                            function onSettingsReloaded() {
+                                console.log("current theme:",main.config["theme"]);
+                                cmbTheme.currentIndex = cmbTheme.find(main.config["theme"]);
+                            }
+                        }
+
+                        onActivated: {
+                            settings.changes = true;
+                        }
+                    }
+
                 }
 
                 Item {
@@ -855,6 +931,10 @@ QQC2.Pane {
                         onClicked: {
                             main.config["sample-rate"] = parseFloat(cfgSampleRate.last.replace(",","."));
                             main.config["showGrid"] = (chkGrid.checkState == Qt.Checked);
+
+                            UI.Palette.theme = cmbTheme.currentValue;
+                            main.config["theme"] = UI.Palette.theme;
+
                             settings.changes = false;
                             console.log("sample rate:",main.config["sample-rate"]);
                             bridge.saveConfig(main.config);

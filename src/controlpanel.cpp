@@ -5,6 +5,7 @@
 #include "common.hpp"
 #include "client.hpp"
 #include "bridge.hpp"
+#include "themedsvgprovider.hpp"
 
 #include <QApplication>
 #include <QQuickView>
@@ -80,6 +81,8 @@ int main(int argc,char*argv[])
     QQmlContext* ctxt = view.rootContext();
     ctxt->setContextProperty(QStringLiteral("bridge"), bridge);
     ctxt->setContextProperty(QStringLiteral("view"), &view);
+
+    view.engine()->addImageProvider(QStringLiteral("themed"), new ThemedSvgProvider());
 
     view.setSource(QUrl("qrc:/ui/main.qml"));
     view.show();
